@@ -1,0 +1,49 @@
+
+name: Build THE LAST TOAST APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    container:
+      image: barichello/godot-ci:4.2
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Extract game archive
+        run: |
+          mkdir -p unpacked
+          unzip -q THE_LAST_TOAST_GitHub_APK_Builder.zip -d unpacked
+          cd unpacked/the_last_toast
+          test -f project.godot
+
+      - name: Install Android templates
+        working-directory: unpacked/the_last_toast
+        run: |
+          godot --headless --editor --path . --quit --install-android-build-template
+
+      - name: Export APK
+        working-directory: unpacked/the_last_toast
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/THE_LAST_TOAST.apk
+          test -s build/THE_LAST_TOAST.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE-LAST-TOAST-APK
+          path: unpacked/the_last_toast/build/THE_LAST_TOAST.apk
+          if-no-files-found: error
+          retention-days: 14
